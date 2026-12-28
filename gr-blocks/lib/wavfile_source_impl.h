@@ -14,6 +14,7 @@
 #include <gnuradio/blocks/wavfile.h>
 #include <gnuradio/blocks/wavfile_source.h>
 #include <sndfile.h> // for SNDFILE
+#include <atomic>
 
 namespace gr {
 namespace blocks {
@@ -27,6 +28,16 @@ private:
     wav_header_info d_h;
     std::vector<float> d_buffer;
 
+    // True while the next item produced is the first one of a pass
+    bool d_file_begin = true;
+    long d_repeat_cnt = 0; // saturates at the largest long
+    bool d_repeat_cnt_saturated = false;
+    pmt::pmt_t d_add_begin_tag = pmt::PMT_NIL; // guarded by d_setlock
+    // d_add_begin_tag != PMT_NIL, readable without taking d_setlock
+    std::atomic<bool> d_begin_tag_enabled{ false };
+
+    void add_begin_tags(int n_out_chans, int produced);
+
     static constexpr int s_items_size = 1024;
     static constexpr int s_max_channels = 24;
 
@@ -39,6 +50,8 @@ public:
     int bits_per_sample() const override { return d_h.bytes_per_sample * 8; };
 
     int channels() const override { return d_h.nchans; };
+
+    void set_begin_tag(pmt::pmt_t val) override;
 
     int work(int noutput_items,
              gr_vector_const_void_star& input_items,

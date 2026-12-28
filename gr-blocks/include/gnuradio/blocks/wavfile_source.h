@@ -50,6 +50,26 @@ public:
      * of outputs you can have.
      */
     virtual int channels() const = 0;
+
+    /*!
+     * \brief Add a stream tag to the first sample of each pass through the file
+     *
+     * The tag is added on all connected outputs, with \p val as its key and
+     * the zero-based index of the pass (incremented on every repeat, as a
+     * long) as its value. The index saturates at the largest long value, and
+     * a warning is logged when that happens.
+     *
+     * Set to pmt::PMT_NIL (the default) to disable it. The key is read once
+     * per pass, in the call to work() that outputs the first sample of the
+     * pass, right after that sample was read from the file: a key set before
+     * then is used for that pass, a key set later is used from the next pass
+     * on. The source reads ahead of the blocks downstream, so which pass
+     * first carries a key changed while running depends on the scheduler.
+     *
+     * \param val a symbol, or pmt::PMT_NIL
+     * \throws std::invalid_argument if \p val is null or another PMT type
+     */
+    virtual void set_begin_tag(pmt::pmt_t val) = 0;
 };
 
 } /* namespace blocks */

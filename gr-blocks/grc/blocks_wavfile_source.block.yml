@@ -17,6 +17,11 @@ parameters:
     dtype: int
     default: '1'
     hide: part
+-   id: begin_tag
+    label: Begin tag key
+    dtype: string
+    default: ''
+    hide: part
 
 outputs:
 -   domain: stream
@@ -26,14 +31,56 @@ outputs:
 asserts:
 - ${ 1 <= nchan }
 
+# begin_tag holds the tag key as text; empty (the default) disables the tag,
+# and then nothing is generated for it, so existing flowgraphs are unchanged.
+# A key whose expression names no variable or parameter is a constant: its
+# value, already evaluated by GRC (begin_tag()), is written to C++ as escapes
+# with an explicit length, so the generator's Python-to-C++ text translations
+# cannot alter it and NUL characters are kept. A key that names one is
+# evaluated at startup, in Python and C++ alike, so it must be valid in the
+# language generated. There are no callbacks: set_begin_tag() changes the key
+# while running.
 templates:
-    imports: from gnuradio import blocks
-    make: blocks.wavfile_source(${file}, ${repeat})
+    imports: |-
+        from gnuradio import blocks<%
+            import ast
+            try:
+                tree = ast.parse(str(begin_tag), mode='eval')
+                constant = not any(isinstance(n, ast.Name) for n in ast.walk(tree))
+            except Exception:
+                constant = False
+            key = begin_tag() if constant else None
+        %>${'' if key == '' else '\nimport pmt as _pmt'}
+    make: |-
+        blocks.wavfile_source(${file}, ${repeat})<%
+            import ast
+            try:
+                tree = ast.parse(str(begin_tag), mode='eval')
+                constant = not any(isinstance(n, ast.Name) for n in ast.walk(tree))
+            except Exception:
+                constant = False
+            key = begin_tag() if constant else None
+        %>${'' if key == '' else '\nself.%s.set_begin_tag(_pmt.intern(%s) if %s else _pmt.PMT_NIL)' % (id, begin_tag, begin_tag)}
 
 cpp_templates:
     includes: ['#include <gnuradio/blocks/wavfile_source.h>']
     declarations: 'blocks::wavfile_source::sptr ${id};'
     make: |-
-      this->${id} = blocks::wavfile_source::make(${file}${'.c_str()' if str(file)[0] != "'" and str(file)[0] != "\"" else ''}, ${repeat});
+      this->${id} = blocks::wavfile_source::make(${file}${'.c_str()' if str(file)[0] != "'" and str(file)[0] != "\"" else ''}, ${repeat});<%
+          import ast
+          try:
+              tree = ast.parse(str(begin_tag), mode='eval')
+              constant = not any(isinstance(n, ast.Name) for n in ast.walk(tree))
+          except Exception:
+              constant = False
+          key = begin_tag() if constant else None
+          if not isinstance(key, str):
+              line = '\nthis->%s->set_begin_tag(std::string(%s).empty() ? pmt::PMT_NIL : pmt::intern(%s));' % (id, begin_tag, begin_tag)
+          elif key:
+              data = key.encode('utf-8')
+              line = '\nthis->%s->set_begin_tag(pmt::intern(std::string("%s", %d)));' % (id, ''.join('\\%03o' % b for b in data), len(data))
+          else:
+              line = ''
+      %>${line}
 
 file_format: 1

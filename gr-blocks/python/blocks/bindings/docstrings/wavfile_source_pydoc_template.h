@@ -34,3 +34,6 @@ static const char* __doc_gr_blocks_wavfile_source_bits_per_sample = R"doc()doc";
 
 
 static const char* __doc_gr_blocks_wavfile_source_channels = R"doc()doc";
+
+
+static const char* __doc_gr_blocks_wavfile_source_set_begin_tag = R"doc()doc";

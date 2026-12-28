@@ -14,7 +14,7 @@
 /* BINDTOOL_GEN_AUTOMATIC(0)                                                       */
 /* BINDTOOL_USE_PYGCCXML(0)                                                        */
 /* BINDTOOL_HEADER_FILE(wavfile_source.h)                                        */
-/* BINDTOOL_HEADER_FILE_HASH(ecd21821022d470adca3a919a0f85513)                     */
+/* BINDTOOL_HEADER_FILE_HASH(c98472024f94e41152a145e66f6991fe)                     */
 /***********************************************************************************/
 
 #include <pybind11/complex.h>
@@ -54,6 +54,12 @@ void bind_wavfile_source(py::module& m)
 
 
         .def("channels", &wavfile_source::channels, D(wavfile_source, channels))
+
+
+        .def("set_begin_tag",
+             &wavfile_source::set_begin_tag,
+             py::arg("val").none(false),
+             D(wavfile_source, set_begin_tag))
 
         ;
 }
